@@ -11,13 +11,11 @@ knitr::opts_chunk$set(echo = FALSE, fig.align = "center")
 
 ### Introduction
 
-This project examines the differences in educational development around the world. The quality of education among a country's population is an important indicator of the wellbeing and future advancement of a country, yet it varies significantly across different places and groups of people.
+One thing that I really love about statistics is its ability to quantitatively reveal how unequal things are across different groups of people.
 
-What I really love about statistics is its ability to quantitatively reveal how unequal things are across different groups of people, so that we know who might need more support.
+A country's level of access to education is such an important driver of its people's quality of life; however, educational development varies significantly across different places. I found [some data](https://hdr.undp.org/data-center/documentation-and-downloads) from the United Nations' Human Development Reports on the educational attributes of countries' adults 25 and older, covering 34 years: 1990 to 2023. Note that the variables that I'm interested in were missing data past 2023 so the past couple of years (2024 and 2025) aren't included in my analysis.
 
-I used data from the United Nations' Human Development Reports by the UN Development Program on the educational attributes of countries' adults 25 and older, specifically 34 years (1990 to 2023) of it from the [UNDP's open database](https://hdr.undp.org/data-center/documentation-and-downloads). Note that the variables that I'm interested in were missing data past 2023 so the past couple of years (2024 and 2025) aren't included in my analysis.
-
-I'll focus on the following measures of educational development: the average amount of formal education attained by men and women (individually) within a country, the percentage of men and women (individually) with at least secondary education within a country, and the average amount of education attained by adults 25+ within a country. Note that secondary education, under the [UN's International Standard Classification of Education (ISCED)](https://www.uis.unesco.org/en/methods-and-tools/isced), is defined as an intermediate phase of education spanning ages 11 to 18.
+I'll focus on 3 measures of educational development: (1) the average amount of formal education attained by men and women (separately) within a country, (2) the percentage of men and women (separately) with at least secondary education within a country, and (3) the average amount of education attained by adults 25+ within a country. Note that secondary education, under the [UN's International Standard Classification of Education (ISCED)](https://www.uis.unesco.org/en/methods-and-tools/isced), is defined as an intermediate phase of education spanning ages 11 to 18. This project examines disparities in educational development worldwide.
 
 ```{r include = FALSE}
 # Loading packages
@@ -202,9 +200,9 @@ high_gender_gap %>%
   tab_source_note(source_note = "*Ranked in terms of both the average amount of education and the percentage with secondary education (in each gender for adults 25+) simultaneously.")
 ```
 
-The only continents in this table are Africa and Asia. The rightmost column shows the percent share of countries that belong to that continent.
+The only continents in this table are Africa and Asia. The rightmost column shows the percent share of countries that belong to each continent.
 
-To visualize the most recent year of data for these countries, I plotted graphs showing their states in 2023, ordered by descending gender gap according to their metric. My main observation is that the gender gaps were quite similar among the selected countries; they ranged from 2 to 4 years and 20 to 25 percentage points wide.
+To visualize the most recent year of data for these countries, I plotted graphs showing their states in 2023, ordered by descending gender gap according to their own metric. My main observation is that the gender gaps were quite similar among the selected countries; they ranged from 2-4 years and 20-26 percentage points wide.
 
 ```{r echo=FALSE, fig.width=10, fig.height=8}
 high_gender_gap <- high_gender_gap %>%
@@ -302,7 +300,7 @@ data %>%
   scale_colour_brewer(palette = "Set2")
 ```
 
-From this graph, we see that the absolute rankings have been the same since 1990 and that every continent except for Oceania has grown at a similar rate. In 2023, Oceania, the Americas, and Asia were all at similar places (all around an 8-year average) while Europe and Africa remained higher and lower (respectively) than these three continents, both by 4 years. But this graph is still encouraging --- despite the fact that the absolute rankings haven't changed, all continents have steadily grown through the past few decades at least.
+From this graph, we see that the absolute rankings have been the same since 1990 and that every continent except for Oceania has grown at a similar rate. In 2023, Oceania, the Americas, and Asia were all at similar places (all around an 8-year average) while Europe and Africa remained higher and lower (respectively) than these three continents, both by 4 years. But this graph is still encouraging --- despite the fact that the absolute rankings haven't changed, all continents have steadily grown through at least the past few decades.
 
 ```{r include=FALSE}
 # Getting the yearly gaps
@@ -315,32 +313,36 @@ widest_gaps <- data %>%
             .groups = "drop")
 ```
 
-To further get a sense of the widest differences globally, here are the highest and lowest-ranked countries from 1990 to 2023:
+To further get a sense of the widest global differences, here are the highest and lowest-ranked countries from 1990 to 2023:
 
 ```{r echo=FALSE}
-widest_gaps %>%
-  # Creating variables for each distinct year group per country group
-  mutate(new_group = lowest != lag(lowest, default = first(lowest)) |
-                highest != lag(highest, default = first(highest)),
+widest_gaps_rows <- widest_gaps %>%
+  mutate(new_group = lowest != lag(lowest, default = first(lowest)) | highest != lag(highest, default = first(highest)),
          group_id = cumsum(new_group)) %>%
   group_by(group_id, lowest, highest) %>%
   summarise(min_year = min(year),
             max_year = max(year),
-            year_range = paste(min_year, max_year, sep = " - "),
-            mean_gap = mean(gap, na.rm = TRUE),
+            year_range = if_else(min_year == max_year, as.character(min_year), paste(min_year, max_year, sep = " - ")),
+            mean_gap = sprintf("%.1f", mean(gap)),
             .groups = "drop") %>%
   select(year_range, lowest, highest, mean_gap) %>%
-  mutate(year_range = replace_when(year_range,
-                                   year_range == "2003 - 2003" ~ "2003",
-                                   year_range == "2004 - 2004" ~ "2004")) %>%
-  arrange(year_range) %>%
+  pivot_longer(cols = c(lowest, highest, mean_gap),
+               names_to = "metric",
+               values_to = "value") %>%
+  mutate(metric = recode(metric,
+                         highest = "Highest Country",
+                         lowest = "Lowest Country",
+                         mean_gap = "Average Gap"),
+         metric = factor(metric, levels = c("Highest Country",
+                                            "Lowest Country",
+                                            "Average Gap"))) %>%
+  pivot_wider(names_from = year_range, values_from = value)
+
+widest_gaps_rows %>%
+  arrange(metric) %>%
   gt() %>%
-  fmt_number(decimals = 1) %>%
-  cols_align("center") %>%
-  cols_label(year_range = "Year Range",
-             lowest = "Lowest Country",
-             highest = "Highest Country",
-             mean_gap = "Average Gap (Years)") %>%
+  cols_align("center", columns = -metric) %>%
+  cols_label(metric = "") %>%
   tab_header(title = "Biggest Gaps in Education by Country (1990-2023)") %>%
   tab_style(style = cell_text(size = px(18)),
             locations = cells_title(groups = "title")) %>%
@@ -356,7 +358,7 @@ widest_gaps %>%
   opt_row_striping(row_striping = TRUE)
 ```
 
-The differences range from `r round(min(widest_gaps$gap), 1)`-`r round(max(widest_gaps$gap), 1)` years and have a small standard deviation of `r round(sd(widest_gaps$gap), 1)` years, again because the rate of growth has been similar worldwide. Niger and Germany appear with the highest frequency, each appearing 4 times. The US appears twice, and Yemen, Mali, Burkina Faso, and New Zealand appear once, which indeed reflects the state of the continental rankings.
+The differences range from `r round(min(widest_gaps$gap), 1)`-`r round(max(widest_gaps$gap), 1)` years and have a small standard deviation of `r round(sd(widest_gaps$gap), 1)` years, again because the rate of growth has been similar worldwide. Niger and Germany appear with the highest frequency, each appearing 4 times. The US appears twice, and Yemen, Mali, Burkina Faso, and New Zealand appear once, which reflects the continental rankings.
 
 Once again, I want to know which countries have the most consistently low averages from the full range of the data, so here are the countries that have been in the bottom 10 at least once (in terms of the average amount of education of its population over 25 years):
 
@@ -401,7 +403,7 @@ Here's a similar breakdown by continent:
 bottom_countries %>%
   group_by(continent) %>%
   summarize(n = n(),
-            pct = round(n/340 * 100, 2)) %>%  # 340 because 34 years * bottom 10
+            pct = round(n/nrow(bottom_countries) * 100, 2)) %>%
   arrange(desc(pct)) %>%
   gt() %>%
   cols_align("center") %>%
@@ -502,7 +504,7 @@ bottom_countries_2023 %>%
   geom_col(position = "dodge") +
   coord_flip() +
   labs(title = "Most Extreme Countries in Terms of Average Education in 2023",
-       x = "", y = "Difference From World Average (Years)",
+       x = "", y = "Distance From World Average (Years)",
        fill = "Continent") +
   scale_fill_manual(values = c("Europe" = "#66C2A5",
                                "Americas" = "#8DA0CB",
@@ -526,15 +528,15 @@ mys_africa_2023 <- data %>%
   with(mean(actualValue))
 ```
 
-Africa appears 9 times and Asia appears once in the bottom 10. Europe appears 7 times, Americas appears twice, and Asia appears once in the top 10. (The rest of the countries are obviously just between these two extremes.) Clearly, the asymmetry between the two extremes was still quite striking in 2023 despite Africa's steady growth through the years which nearly doubled its mean education amount from `r round(mys_africa_1990, 1)` years in 1990 to `r round(mys_africa_2023, 1)` years in 2023.
+Africa appeared 9 times and Asia appeared once in the bottom 10. Europe appeared 7 times, Americas appeared twice, and Asia appeared once in the top 10. (The rest of the countries were obviously just between these two extremes.) Clearly, the asymmetry between the two extremes was still quite striking in 2023, despite Africa's steady growth through the years (its mean nearly doubled from `r round(mys_africa_1990, 1)` years in 1990 to `r round(mys_africa_2023, 1)` years in 2023).
 
 ### Summary
 
 The main findings of my analysis are:
 
-1. Both gender and geographic educational inequality on the world level have remained consistent from 1990 to 2023, if only because they’ve been unequal since 1990 and have improved at similar speeds across continents.
-2. For gender inequality, the most consistently unequal areas have occurred in Africa and Asia, which have respectively made up 70% and 30% of the countries that have ever made the most unequal 10 from 1990 to 2023. Specifically, the Democratic Republic of the Congo and Liberia have been among the most unequal countries in all 34 years.
-3. For geographic inequality, Africa and Asia have the largest share of the most consistently lowest-average areas, which have respectively made up 84% and 16% of the countries that have ever made the lowest 10 from 1990 to 2023. Specifically, Afghanistan, Guinea, Mali, and Niger have been among the lowest countries in all 34 years.
-4. In 2023, the largest gender gaps at the country level were 4 years and 25 percentage points wide, and the largest geographic gap occurred between Niger and Germany and was 12.9 years wide.
+- From 1990 to 2023, both gender and geographic educational inequality on the world level have remained consistent, if only because they’ve been unequal since 1990 and have improved at similar speeds across continents.
+    - For gender inequality, the most consistently unequal areas have occurred in Africa and Asia, which have respectively made up 70% and 30% of the countries that have ever made the most unequal 10 from 1990 to 2023. Specifically, the Democratic Republic of the Congo and Liberia have been among the most unequal countries in all 34 years.
+    - For geographic inequality, Africa and Asia have the largest share of the most consistently lowest-average areas, which have respectively made up 84% and 16% of the countries that have ever made the lowest 10 from 1990 to 2023. Specifically, Afghanistan, Guinea, Mali, and Niger have been among the lowest countries in all 34 years.
+- In 2023, the largest gender gaps at the country level, occurring in Liberia and Yemen, were 4 years and 26 percentage points wide respectively, and the largest geographic gap, occurring between Niger and Germany, was 12.8 years wide.
 
-Lastly, I want to mention that this study isn't perfect. For example, regarding the data, there was likely undersampling, which compromises how representative my results are. In addition, education is only one take on a country's level of development, and I could delve deeper into why these educational disparities exist and whether there are meaningful relationships between gender, geographic, and other types of inequality. But again, what I love about statistics is its ability to quantitatively demonstrate real inequalities --- in order to help real people --- and hopefully this study shows one way to do that.
+I want to lastly mention that this study isn't perfect. For example, missing data (it's usually impossible to collect information on an entire population) would compromise how representative the results are, and if a country has a right-skewed distribution, that would compromise the integrity of the mean as a metric, such as countries with a small amount of very highly educated people skewing the mean. In addition, education is only one perspective on a country's lack of access to forward growth and opportunity, and there's still so much to learn about why these educational disparities exist, and whether there are meaningful relationships between gender, geographic, and other types of inequality. But again, what I love about statistics is its ability to quantitatively demonstrate real inequalities --- in order to help people --- and hopefully this project demonstrates one way of doing that.
