@@ -550,7 +550,7 @@ In the bottom 10, Africa appeared 9 times and Asia appeared once. In the top 10,
 The main findings of my analysis are:
 
 - From 1990 to 2023, both gender and geographic educational inequality on the world level have remained consistent in terms of their absolute magnitudes, if only because they've been unequal since at least 1990, and education development has improved at similar speeds across continents.
-    - For gender inequality, the most consistently unequal countries have occurred in Africa and Asia, which have respectively made up 70% and 30% of the countries that have ever made the most unequal 10 from 1990 to 2023. Specifically, the Democratic Republic of the Congo and Liberia have been among the most unequal countries in all 34 years.
+    - For gender inequality, the most consistently unequal countries have been in Africa and Asia, which have respectively made up 70% and 30% of the countries that have ever made the most unequal 10 from 1990 to 2023. Specifically, the Democratic Republic of the Congo and Liberia have been among the most unequal countries in all 34 years.
     - For geographic inequality, Africa and Asia have had the largest share of the most consistently lowest-average countries --- they have respectively made up 84% and 16% of the countries that have ever made the lowest 10 from 1990 to 2023. Specifically, Afghanistan, Guinea, Mali, and Niger have been among the lowest countries in all 34 years.
 - In 2023, the largest gender gaps at the country level, occurring in Liberia and Yemen, were 4 years and 26 percentage points wide respectively, and the largest geographic gap, occurring between Niger and Germany, was nearly 13 years wide.
 
